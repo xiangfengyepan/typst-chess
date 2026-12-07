@@ -1,0 +1,3 @@
+[submodule "engine/Stockfish"]
+	path = engine/Stockfish
+	url = https://github.com/official-stockfish/Stockfish
