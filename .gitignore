@@ -1,6 +1,6 @@
 /build/
 *.pdf
 *.png
+!/docs/*.png
 /.superpowers/
 /.claude/
-/docs/

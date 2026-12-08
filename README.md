@@ -3,7 +3,13 @@
 Play chess against **Stockfish** inside your Typst document. Type your move,
 recompile, and Stockfish answers on the page.
 
-![A game in progress: board, scoresheet and evaluation bar](docs/screenshot-play.png)
+![A recording of examples/game.typ: the page after each of White's 50 moves, ending in 50. Rd8#](docs/game.svg)
+
+The animation is a recording of [`examples/game.typ`](examples/game.typ): each
+frame is the page Typst produced after one more of White's moves was typed.
+Only White's moves are in the file; every Black move is Stockfish's own reply.
+
+![Four examples: playing White with the eval bar, playing Black against a weaker engine, free play, and starting from a FEN position](docs/examples.png)
 
 ```typst
 #import "@preview/checkmate-me:0.1.0": game
@@ -23,6 +29,10 @@ everywhere Typst runs (CLI, typst.app web editor) with nothing else to install.
    (`Stockfish played Nc6. Your move.`).
 3. Add your next move at the end and recompile again.
 
+Every move in the scoresheet is a link: click it to jump to a page with the
+position after that move, with buttons to step back and forward through the
+game (`positions: false` turns these pages off).
+
 Play with `typst watch game.typ` (or the web editor's live preview): Typst then
 remembers Stockfish's earlier replies and only searches the newest one.
 
@@ -32,13 +42,25 @@ move again, which can take a minute for a long game.
 
 ## Writing moves
 
-- Standard notation: `e4 Nf3 Bb5 O-O exd5 e8=Q Rad1 R1a3`.
-- Coordinates also work: `e2e4 g1f3 e7e8q`.
-- Move numbers, `{comments}` and results are ignored: `1. e4 2. Nf3 {main line} 1-0`.
-  Numbered lines (`1. e4`) are fine too.
+Moves use **algebraic notation**, as described in Appendix C of the
+[FIDE Laws of Chess](https://www.fide.com/FIDE/handbook/LawsOfChess.pdf)
+(official PDF, page 18; the current edition is in the
+[FIDE Handbook](https://handbook.fide.com/chapter/E012023)). The usual ways of
+writing it are all accepted and can be mixed:
+
+| Form | Examples |
+|---|---|
+| Short algebraic | `e4 Nf3 Bb5 O-O exd5 e8=Q Rad1 R1a3` |
+| As on a FIDE scoresheet | `0-0 0-0-0 d8Q exd6 e.p. Qxf7++` |
+| Long algebraic | `e2-e4 Ng1-f3 e4xd5 e7-e8=Q` |
+| Coordinates | `e2e4 g1f3 e7e8q` |
+
+- Move numbers, `{comments}`, results and draw offers `(=)` are ignored:
+  `1. e4 2. Nf3 {main line} 1-0`. Numbered lines (`1. e4`) are fine too.
 - `+`, `!` and `?` may be added or left out.
 - Typst markup reads `#` as code and `*` as bold. Write mate as `Qxf7+` or `Qxf7\#`,
   and an unfinished-game marker as `\*` (or leave it out).
+- Descriptive notation (`P-K4`, `N-KB3`) is not supported.
 
 An illegal move doesn't break the document. The board stops at the last legal
 position and a red box names the move and lists the legal ones.
@@ -47,6 +69,7 @@ position and a red box names the move and lists the legal ones.
 
 ```typst
 #show: game.with(
+  mode: "engine",       // "engine": play Stockfish; "free": write both sides
   side: "white",        // "white", "black" or "random" (decided by seed)
   depth: 8,             // Stockfish search depth, 1–20
   skill: none,          // Stockfish Skill Level 0–20 for a weaker opponent
@@ -55,12 +78,17 @@ position and a red box names the move and lists the legal ones.
   coordinates: true,    // a–h and 1–8 around the board
   flip: auto,           // auto: your side at the bottom
   highlight: true,      // tint the last move's squares
-  eval-bar: false,      // show Stockfish's evaluation
+  eval-bar: false,      // vertical evaluation bar left of the board
+  positions: true,      // a linked page per position: click a move to see it
   fen: none,            // start from a FEN position instead of the initial one
   seed: 0,              // seed for side: "random"
   layout: "play",       // "play": current board; "record": printable game
 )
 ```
+
+`mode: "free"` turns the document into an analysis board: write the moves of
+both sides, each one is checked for legality, and Stockfish does not reply.
+With `eval-bar: true` it evaluates the final position.
 
 A custom board style is a dictionary with any of `light`, `dark`, `border`,
 `highlight` and `check`, completed from `"print"`:
