@@ -29,9 +29,9 @@ everywhere Typst runs (CLI, typst.app web editor) with nothing else to install.
    (`Stockfish played Nc6. Your move.`).
 3. Add your next move at the end and recompile again.
 
-Every move in the scoresheet is a link: click it to jump to a page with the
-position after that move, with buttons to step back and forward through the
-game (`positions: false` turns these pages off).
+With `positions: true`, every move in the scoresheet is a link: click it to jump
+to a page with the position after that move, with buttons to step back and
+forward through the game.
 
 Play with `typst watch game.typ` (or the web editor's live preview): Typst then
 remembers Stockfish's earlier replies and only searches the newest one.
@@ -79,7 +79,7 @@ position and a red box names the move and lists the legal ones.
   flip: auto,           // auto: your side at the bottom
   highlight: true,      // tint the last move's squares
   eval-bar: false,      // vertical evaluation bar left of the board
-  positions: true,      // a linked page per position: click a move to see it
+  positions: false,     // true: a linked page per position, click a move to see it
   fen: none,            // start from a FEN position instead of the initial one
   seed: 0,              // seed for side: "random"
   layout: "play",       // "play": current board; "record": printable game
@@ -115,6 +115,35 @@ settings, so a saved file replays identically, as long as the package version
 and `depth`, `skill`, `side` and `fen` stay the same. If you change them in the
 middle of a game, Stockfish's earlier replies may change and one of your later
 moves may become illegal. The error box will say so.
+
+## Running the examples
+
+The files in [`examples/`](examples) import `@local/checkmate-me:0.1.0`, so Typst
+must find this repository as a local package:
+
+1. Install [Typst](https://github.com/typst/typst) 0.13 or newer
+   (on Windows: `winget install --id Typst.Typst`, then open a new terminal).
+2. Link the repository into Typst's local packages folder, so Typst always uses
+   your current files, including a rebuilt `engine.wasm`:
+
+   ```powershell
+   # Windows (a junction needs no admin rights)
+   New-Item -ItemType Directory -Force "$env:APPDATA\typst\packages\local\checkmate-me" | Out-Null
+   New-Item -ItemType Junction -Path "$env:APPDATA\typst\packages\local\checkmate-me\0.1.0" -Target (Get-Location)
+   ```
+
+   ```sh
+   # Linux (on macOS the folder is ~/Library/Application Support/typst/packages)
+   mkdir -p ~/.local/share/typst/packages/local/checkmate-me
+   ln -s "$PWD" ~/.local/share/typst/packages/local/checkmate-me/0.1.0
+   ```
+
+   Run these from the repository folder.
+3. Compile an example; `typst watch` recompiles on every save:
+
+   ```sh
+   typst watch examples/game.typ --open
+   ```
 
 ## Building the engine
 
