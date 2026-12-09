@@ -6,11 +6,13 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-WASI_SDK="${WASI_SDK:-$(ls -d "$HOME"/tools/wasi-sdk-* 2>/dev/null | head -1)}"
-BINARYEN="${BINARYEN:-$(ls -d "$HOME"/tools/binaryen-* 2>/dev/null | head -1)}"
+# `|| true`: with pipefail a missing folder would otherwise exit here silently.
+WASI_SDK="${WASI_SDK:-$(ls -d "$HOME"/tools/wasi-sdk-* 2>/dev/null | head -1 || true)}"
+BINARYEN="${BINARYEN:-$(ls -d "$HOME"/tools/binaryen-* 2>/dev/null | head -1 || true)}"
 WASI_STUB="${WASI_STUB:-$(command -v wasi-stub || echo "$HOME/.cargo/bin/wasi-stub")}"
 CXX="$WASI_SDK/bin/clang++"
-[[ -x "$CXX" || -x "$CXX.exe" ]] || { echo "wasi-sdk not found (set WASI_SDK)"; exit 1; }
+[[ -x "$CXX" || -x "$CXX.exe" ]] || { echo "wasi-sdk not found (see 'Building the engine' in README.md)" >&2; exit 1; }
+[[ -x "$WASI_STUB" || -x "$WASI_STUB.exe" ]] || { echo "wasi-stub not found (see 'Building the engine' in README.md)" >&2; exit 1; }
 
 sf="$here/Stockfish"
 # Apply the WebAssembly patch once (idempotent).

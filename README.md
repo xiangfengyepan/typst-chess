@@ -121,7 +121,33 @@ moves may become illegal. The error box will say so.
 The package ships a prebuilt `engine.wasm`. To rebuild it you need
 [wasi-sdk](https://github.com/WebAssembly/wasi-sdk),
 [wasi-stub](https://github.com/astrale-sharp/wasm-minimal-protocol) and optionally
-[binaryen](https://github.com/WebAssembly/binaryen):
+[binaryen](https://github.com/WebAssembly/binaryen). Install them once:
+
+1. Download the wasi-sdk release for your system from its
+   [releases page](https://github.com/WebAssembly/wasi-sdk/releases) and unpack it
+   into `~/tools`, so you get `~/tools/wasi-sdk-<version>-<system>/bin/clang++`.
+   Do the same with a [binaryen release](https://github.com/WebAssembly/binaryen/releases)
+   (`~/tools/binaryen-version_<n>/`); without it `engine.wasm` is built unoptimised.
+2. Install Rust with [rustup](https://rustup.rs), then wasi-stub:
+
+   ```sh
+   cargo install --git https://github.com/astrale-sharp/wasm-minimal-protocol wasi-stub
+   ```
+
+   On Windows, if that fails with `linker link.exe not found` (Rust's default
+   toolchain needs the Visual Studio C++ Build Tools), use the GNU toolchain,
+   which brings its own linker:
+
+   ```powershell
+   rustup toolchain install stable-x86_64-pc-windows-gnu
+   cargo +stable-x86_64-pc-windows-gnu install --git https://github.com/astrale-sharp/wasm-minimal-protocol wasi-stub
+   ```
+
+   If `cargo` is not found right after installing Rust, open a new terminal window:
+   the installer only updates the PATH of new ones.
+
+The script looks in `~/tools` and `~/.cargo/bin`; to use other places, set
+`WASI_SDK`, `BINARYEN` or `WASI_STUB`. Then build and test:
 
 ```sh
 git submodule update --init           # Stockfish 11 (tag sf_11)
