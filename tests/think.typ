@@ -1,7 +1,7 @@
 // Engine smoke test: `think` returns legal best moves, reports depth and mate scores.
 #let e = plugin.transition(plugin("../engine.wasm").init)
 #let START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-#let think(fen, moves, depth, skill) = json(e.think(bytes(fen), bytes(moves), bytes(str(depth)), bytes(str(skill))))
+#let think(fen, moves, depth, skill) = json(e.think(bytes(fen), bytes(moves), bytes(str(depth)), bytes(str(skill)), bytes("0")))
 
 #let r = think(START, "", 4, -1)
 #assert(r.uci.len() >= 4, message: repr(r))

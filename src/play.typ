@@ -10,7 +10,7 @@
 
 /// Free play: `tokens` are the moves of both sides, checked but not answered.
 /// With `analyse`, Stockfish evaluates the final position (for the eval bar).
-#let run-free(tokens, fen, depth, skill, analyse: false) = {
+#let run-free(tokens, fen, depth, skill, analyse: false, seed: 0) = {
   let st = status(fen, ())
   let state = (fen: st.fen, turn: st.turn, status: st.status)
   let moves = ()
@@ -31,7 +31,7 @@
     plies.push((san: r.san, uci: r.uci, fen: r.fen, by: "human", score: none))
     state = (fen: r.fen, turn: r.fen.split(" ").at(1), status: r.status)
   }
-  let score = if analyse and not _over(state.status) { think(fen, moves, depth, skill).score } else { none }
+  let score = if analyse and not _over(state.status) { think(fen, moves, depth, skill, seed: seed).score } else { none }
   if state.status == "checkmate" { score = (mate: if state.turn == "w" { -1 } else { 1 }) }
   (start: fen, human: none, free: true, plies: plies, fen: state.fen, turn: state.turn,
     status: state.status, score: score, error: error)
@@ -41,7 +41,7 @@
 /// Returns (start, human, free, plies, fen, turn, status, score, error) where each ply is
 /// (san, uci, fen, by: "human" | "engine", score) and error is none or
 /// (kind: "illegal" | "over", token, index, last, legal).
-#let run(tokens, human, fen, depth, skill) = {
+#let run(tokens, human, fen, depth, skill, seed: 0) = {
   let me = if human == "white" { "w" } else { "b" }
   let other = if me == "w" { "b" } else { "w" }
   let st = status(fen, ())
@@ -58,7 +58,7 @@
       break
     }
     if state.turn != me {
-      let r = think(fen, moves, depth, skill)
+      let r = think(fen, moves, depth, skill, seed: seed)
       moves.push(r.uci)
       plies.push((san: r.san, uci: r.uci, fen: r.fen, by: "engine", score: r.score))
       score = r.score
@@ -79,7 +79,7 @@
   }
 
   if error == none and not _over(state.status) and state.turn != me {
-    let r = think(fen, moves, depth, skill)
+    let r = think(fen, moves, depth, skill, seed: seed)
     plies.push((san: r.san, uci: r.uci, fen: r.fen, by: "engine", score: r.score))
     score = r.score
     state = (fen: r.fen, turn: me, status: r.status)

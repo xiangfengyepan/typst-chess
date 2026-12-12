@@ -9,7 +9,7 @@
 )
 #for fen in positions {
   for skill in range(0, 8) {
-    let r = json(e.think(bytes(fen), bytes(""), bytes("8"), bytes(str(skill))))
+    let r = json(e.think(bytes(fen), bytes(""), bytes("8"), bytes(str(skill)), bytes("0")))
     assert(r.score != (mate: 0), message: "skill " + str(skill) + " gave mate 0 on " + fen)
     if "cp" in r.score { assert(calc.abs(r.score.cp) < 3000, message: repr(r)) }
   }

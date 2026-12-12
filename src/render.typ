@@ -184,8 +184,22 @@
   })
 }
 
+/// The one-line status of a puzzle.
+#let _puzzle-status(game) = {
+  let color = if game.human == "white" { "White" } else { "Black" }
+  let p = game.puzzle
+  if game.solved {
+    return "Solved! Puzzle " + p.id + ", rated " + str(p.rating) + "."
+  }
+  let opp = game.plies.last()
+  let mine = game.plies.filter(q => q.by == "human").len()
+  if mine == 0 { return "Your opponent played " + opp.san + ". Find the best move for " + color + "." }
+  "Correct! Your opponent replied " + opp.san + ". Find the next move."
+}
+
 /// The one-line game status, as plain text.
 #let status-text(game) = {
+  if game.at("puzzle", default: none) != none { return _puzzle-status(game) }
   let me = if game.human == "white" { "w" } else { "b" }
   let s = game.status
   let free = game.at("free", default: false)
@@ -209,19 +223,30 @@
 #let error-text(game) = {
   let e = game.error
   if e == none { return none }
-  if e.kind == "over" { return "The game is over; “" + e.token + "” and later moves were ignored." }
-  let free = game.at("free", default: false)
+  let puzzle = game.at("puzzle", default: none) != none
+  if e.kind == "over" {
+    let what = if puzzle { "The puzzle is solved" } else { "The game is over" }
+    return what + "; “" + e.token + "” and later moves were ignored."
+  }
+  if e.kind == "wrong" {
+    let san = if e.san == e.token { "" } else { " (" + e.san + ")" }
+    return "“" + e.token + "”" + san + " is not the solution. Delete it and try another move."
+  }
+  let free = game.at("free", default: false) or puzzle
   let which = if free { "move " + str(e.index + 1) + " of the game" } else { "your move " + str(e.index + 1) }
   let msg = "Illegal move “" + e.token + "” (" + which + "). Legal moves: " + e.legal.join(", ") + "."
   if not e.last and not free {
-    msg += " If you changed depth, skill, side or fen, or upgraded the package, Stockfish's earlier replies may differ."
+    msg += " If you changed depth, skill, side, seed or fen, or upgraded the package, Stockfish's earlier replies may differ."
   }
   msg
 }
 
 /// Status line plus error box.
 #let status-line(game) = {
-  block(stroke: (left: 2.5pt + rgb("#e5484d")), inset: (left: 8pt, y: 3pt), status-text(game))
+  let solved = game.at("solved", default: false)
+  let accent = if solved { rgb("#2f9e5b") } else { rgb("#e5484d") }
+  block(stroke: (left: 2.5pt + accent), inset: (left: 8pt, y: 3pt),
+    if solved { text(weight: "bold", fill: accent.darken(25%), status-text(game)) } else { status-text(game) })
   let err = error-text(game)
   if err != none {
     block(stroke: 1pt + rgb("#e5484d"), fill: rgb("#e5484d").transparentize(92%), inset: 8pt, radius: 3pt, width: 100%, err)

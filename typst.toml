@@ -1,11 +1,11 @@
 [package]
 name = "checkmate-me"
-version = "0.1.0"
+version = "0.2.0"
 entrypoint = "lib.typ"
 authors = ["xiangfengyepan"]
 license = "GPL-3.0-or-later"
-description = "Play chess against Stockfish inside your document."
-keywords = ["chess", "stockfish", "game", "board"]
+description = "Play chess against Stockfish and solve Lichess puzzles inside your document."
+keywords = ["chess", "stockfish", "game", "board", "puzzle", "lichess", "fen", "pgn"]
 categories = ["fun"]
 compiler = "0.13.0"
-exclude = ["/engine/", "/spike/", "/tests/", "/examples/", "/docs/", "/build/", "/.superpowers/", "/.claude/"]
+exclude = ["/data/build.py", "/engine/", "/spike/", "/tests/", "/examples/", "/docs/", "/build/", "/.superpowers/", "/.claude/"]

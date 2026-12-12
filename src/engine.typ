@@ -12,11 +12,13 @@
 #let apply(fen, moves, token) = json(_e.apply(bytes(fen), _moves(moves), bytes(token)))
 
 /// Stockfish's reply after `moves`. -> (uci, san, fen, status, score, depth)
-#let think(fen, moves, depth, skill) = json(_e.think(
+/// `seed` changes which move a reduced `skill` picks; it has no effect at full strength.
+#let think(fen, moves, depth, skill, seed: 0) = json(_e.think(
   bytes(fen),
   _moves(moves),
   bytes(repr(depth)),
   bytes(repr(if skill == none { -1 } else { skill })),
+  bytes(repr(seed)),
 ))
 
 /// Position after `moves`. -> (fen, turn: "w" | "b", status)

@@ -1,7 +1,8 @@
 # checkmate-me
 
 Play chess against **Stockfish** inside your Typst document. Type your move,
-recompile, and Stockfish answers on the page.
+recompile, and Stockfish answers on the page. Or solve a **puzzle of the day**
+from the Lichess puzzle database.
 
 ![A recording of examples/game.typ: the page after each of White's 50 moves, ending in 50. Rd8#](docs/game.svg)
 
@@ -12,7 +13,7 @@ Only White's moves are in the file; every Black move is Stockfish's own reply.
 ![Four examples: playing White with the eval bar, playing Black against a weaker engine, free play, and starting from a FEN position](docs/examples.png)
 
 ```typst
-#import "@preview/checkmate-me:0.1.0": game
+#import "@preview/checkmate-me:0.2.0": game
 #show: game
 
 e4
@@ -20,6 +21,14 @@ e4
 
 Stockfish 11 runs as a WebAssembly plugin compiled into the package, so it works
 everywhere Typst runs (CLI, typst.app web editor) with nothing else to install.
+
+## Modes
+
+| | Mode | You write |
+|---|---|---|
+| ![Engine mode: playing White against Stockfish](docs/mode-engine.png) | [`mode: "engine"`](docs/mode-engine.md) (default)<br>Play against Stockfish. | Your moves only; Stockfish replies. |
+| ![Free mode: a Sicilian with both sides typed](docs/mode-free.png) | [`mode: "free"`](docs/mode-free.md)<br>Analysis board, no opponent. | The moves of both sides. |
+| ![Puzzle mode: a Lichess puzzle halfway solved](docs/mode-puzzle.png) | [`mode: "puzzle"`](docs/mode-puzzle.md)<br>A new puzzle every day. | Your answers; the opponent's moves are played for you. |
 
 ## How to play
 
@@ -67,9 +76,14 @@ position and a red box names the move and lists the legal ones.
 
 ## Parameters
 
+Every parameter, with its values, default and the modes it applies to, is
+explained in **[docs/parameters.md](docs/parameters.md)**. At a glance:
+
 ```typst
+#import "@preview/checkmate-me:0.2.0": game
 #show: game.with(
-  mode: "engine",       // "engine": play Stockfish; "free": write both sides
+  mode: "engine",       // "engine": play Stockfish; "free": write both sides;
+                        // "puzzle": solve a Lichess puzzle
   side: "white",        // "white", "black" or "random" (decided by seed)
   depth: 8,             // Stockfish search depth, 1–20
   skill: none,          // Stockfish Skill Level 0–20 for a weaker opponent
@@ -81,45 +95,63 @@ position and a red box names the move and lists the legal ones.
   eval-bar: false,      // vertical evaluation bar left of the board
   positions: false,     // true: a linked page per position, click a move to see it
   fen: none,            // start from a FEN position instead of the initial one
-  seed: 0,              // seed for side: "random"
+  seed: auto,           // puzzle: today's date; otherwise 0. Integer or datetime.
+  rating: auto,         // puzzle difficulty: auto, 1800 or (1700, 2000)
+  share: true,          // Lichess/Chess.com links under the board
   layout: "play",       // "play": current board; "record": printable game
 )
 ```
-
-`mode: "free"` turns the document into an analysis board: write the moves of
-both sides, each one is checked for legality, and Stockfish does not reply.
-With `eval-bar: true` it evaluates the final position.
 
 A custom board style is a dictionary with any of `light`, `dark`, `border`,
 `highlight` and `check`, completed from `"print"`:
 
 ```typst
+#import "@preview/checkmate-me:0.2.0": game
 #show: game.with(board: (light: rgb("#f0e9dc"), dark: rgb("#5b7c99")))
 ```
 
-`layout: "record"` prints a diagram after every move and the final position:
+## Record
 
-![A printed game record with a diagram after each move](docs/screenshot-record.png)
+`layout: "record"` prints the game on A4 pages: a diagram after every move, then
+the final position. It works in every mode.
 
-There is also a standalone diagram:
+![A printed game record: twelve diagrams, one per move, with captions](docs/record-moves.png)
 
 ```typst
-#import "@preview/checkmate-me:0.1.0": board
+#import "@preview/checkmate-me:0.2.0": game
+#show: game.with(layout: "record", board: "tournament")
+
+d4 c4 Nc3 Bg5 e3 Nf3
+```
+
+What each page shows and which parameters change it: [docs/record.md](docs/record.md).
+
+## Board
+
+`board` draws one position from a FEN string, with no game around it.
+
+![The position after 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 on a walnut board](docs/board-walnut.png)
+
+```typst
+#import "@preview/checkmate-me:0.2.0": board
 #board("r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4", board: "walnut")
 ```
+
+Board styles, flipping, sizes and more: [docs/board.md](docs/board.md).
 
 ## Replaying saved games
 
 Stockfish always gives the same reply in the same position with the same
 settings, so a saved file replays identically, as long as the package version
-and `depth`, `skill`, `side` and `fen` stay the same. If you change them in the
+and `depth`, `skill`, `side`, `seed` and `fen` stay the same. If you change them in the
 middle of a game, Stockfish's earlier replies may change and one of your later
 moves may become illegal. The error box will say so.
 
-## Running the examples
+## Running locally
 
-The files in [`examples/`](examples) import `@local/checkmate-me:0.1.0`, so Typst
-must find this repository as a local package:
+To use the package straight from this repository, without Typst Universe (to
+try it before it is published, or to test your own changes), make Typst find
+it as a local package:
 
 1. Install [Typst](https://github.com/typst/typst) 0.13 or newer
    (on Windows: `winget install --id Typst.Typst`, then open a new terminal).
@@ -129,21 +161,33 @@ must find this repository as a local package:
    ```powershell
    # Windows (a junction needs no admin rights)
    New-Item -ItemType Directory -Force "$env:APPDATA\typst\packages\local\checkmate-me" | Out-Null
-   New-Item -ItemType Junction -Path "$env:APPDATA\typst\packages\local\checkmate-me\0.1.0" -Target (Get-Location)
+   New-Item -ItemType Junction -Path "$env:APPDATA\typst\packages\local\checkmate-me\0.2.0" -Target (Get-Location)
    ```
 
    ```sh
    # Linux (on macOS the folder is ~/Library/Application Support/typst/packages)
    mkdir -p ~/.local/share/typst/packages/local/checkmate-me
-   ln -s "$PWD" ~/.local/share/typst/packages/local/checkmate-me/0.1.0
+   ln -s "$PWD" ~/.local/share/typst/packages/local/checkmate-me/0.2.0
    ```
 
-   Run these from the repository folder.
-3. Compile an example; `typst watch` recompiles on every save:
+   Run these from the repository folder. The folder name must be the
+   `version` in `typst.toml`, and it must be a link, not a copy: a copied
+   folder keeps the old code, so new features (puzzles, the share panel) are
+   missing.
+3. Import it as `@local/checkmate-me:0.2.0` from any document, as
+   [`examples/game.typ`](examples/game.typ) does, and compile it; `typst watch`
+   recompiles on every save:
 
    ```sh
    typst watch examples/game.typ --open
    ```
+
+The other examples and the tests import `../lib.typ` directly instead, so they
+need the repository as the project root:
+
+```sh
+typst watch --root . examples/free.typ --open
+```
 
 ## Building the engine
 
@@ -195,5 +239,7 @@ and `engine/shim.cpp` exposes `apply`, `think` and `status` to Typst.
 - [Stockfish](https://github.com/official-stockfish/Stockfish) 11 by the
   Stockfish developers, GPL-3.0-or-later. The complete source of the bundled
   engine (submodule, patch, wrapper and build script) is in this repository.
+- Puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles),
+  released under CC0 (see `data/LICENSE`).
 - Chess pieces by [Cburnett](https://commons.wikimedia.org/wiki/User:Cburnett),
   used under the GPL. See `pieces/LICENSE`.

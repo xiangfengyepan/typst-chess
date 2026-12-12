@@ -1,5 +1,7 @@
 // Page layouts: "play" (one page, current position) and "record" (printable game).
 #import "render.typ": board, scoresheet, eval-column, status-line, king-square, _pieces
+#import "share.typ": panel as share-panel, attach-pgn
+#import "puzzle.typ": theme-name
 
 #let _ink = rgb("#151816")
 #let _red = rgb("#c22d33")
@@ -11,6 +13,11 @@
 }
 
 #let _subtitle(game, opts) = {
+  let p = game.at("puzzle", default: none)
+  if p != none {
+    let themes = if game.solved and p.themes.len() > 0 { " · " + p.themes.map(theme-name).join(", ") } else { "" }
+    return "Lichess puzzle " + p.id + " · rated " + str(p.rating) + themes
+  }
   if game.at("free", default: false) {
     return "Free play · moves checked by Stockfish 11" + if opts.eval-bar { " · eval depth " + str(opts.depth) } else { "" }
   }
@@ -41,9 +48,18 @@
   let side = if game.human == "white" { "White" } else { "Black" }
   let mover = if game.turn == "w" { "White" } else { "Black" }
   let king = if free { if game.turn == "w" { "wK" } else { "bK" } } else if game.human == "white" { "wK" } else { "bK" }
-  let title = if free { [Free play] } else { [Stockfish 11] }
-  let sub = if free { [both sides typed, moves checked by Stockfish 11] } else { [chess engine, running inside Typst] }
-  let chips = if free {
+  let puzzle = game.at("puzzle", default: none)
+  let title = if puzzle != none { [Puzzle #puzzle.id] } else if free { [Free play] } else { [Stockfish 11] }
+  let sub = if puzzle != none {
+    let when = if opts.at("daily", default: none) != none { "puzzle of " + opts.daily.display("[day] [month repr:long] [year]") + " · " } else { "" }
+    let n = calc.quo(puzzle.moves.len(), 2)
+    let what = if game.solved { [solved in #n #if n == 1 [move] else [moves]] } else { [#n #if n == 1 [move] else [moves] to find] }
+    [#when#what · from Lichess]
+  } else if free { [both sides typed, moves checked by Stockfish 11] } else { [chess engine, running inside Typst] }
+  let chips = if puzzle != none {
+    let shown = if game.solved { puzzle.themes.filter(t => t not in ("middlegame", "endgame", "opening")) } else { () }
+    (("rating", str(puzzle.rating)), ("you play", side)) + shown.slice(0, calc.min(1, shown.len())).map(t => ("theme", theme-name(t)))
+  } else if free {
     (("to move", mover),) + if opts.eval-bar { (("eval depth", str(opts.depth)),) } else { () }
   } else {
     (("depth", str(opts.depth)), ("skill", if opts.skill == none { "full" } else { str(opts.skill) }), ("you play", side))
@@ -70,8 +86,9 @@
   )
 }
 
-/// Result in PGN notation.
+/// Result for display.
 #let result(game) = {
+  if game.at("puzzle", default: none) != none { return if game.solved { "solved" } else { "" } }
   if game.status == "checkmate" { return if game.turn == "w" { "0-1" } else { "1-0" } }
   if game.status in ("stalemate", "draw-50", "draw-repetition", "draw-material") { return "½-½" }
   "*"
@@ -123,7 +140,7 @@
 }
 
 /// One screen: header, board (with eval bar), status, linked scoresheet.
-#let _screen(game, opts, fen, score, last, check, status, current) = {
+#let _screen(game, opts, fen, score, last, check, status, current, share: false) = {
   let size = 12cm
   let side = 6cm
   let extra = if opts.eval-bar { _bar-w + _bar-gap } else { 0pt }
@@ -134,11 +151,13 @@
     _board-with-bar(fen, score, opts, if opts.highlight { last } else { none }, check, size),
     block(width: size + 0.6cm + extra, status),
   )
+  let width = size + side + 1.4cm + extra
   stack(
     spacing: 14pt,
-    _header(game, opts, size + side + 1.4cm + extra),
+    _header(game, opts, width),
     grid(columns: (auto, side), column-gutter: 0.8cm, main,
       scoresheet(game, width: side, target: target, current: current, max-rows: 18)),
+    ..if share { (share-panel(game, width: width),) },
   )
 }
 
@@ -150,8 +169,9 @@
   let n = game.plies.len()
   let last = if n > 0 { _squares(game.plies.last()) } else { none }
   [#metadata(none) #_now]
+  if opts.share { attach-pgn(game, date: opts.at("daily", default: none)) }
   _screen(game, opts, game.fen, game.score, last, _check(game.fen, game.status, game.turn),
-    status-line(game), if opts.positions and n > 0 { n } else { none })
+    status-line(game), if opts.positions and n > 0 { n } else { none }, share: opts.share)
   if not opts.positions or n == 0 { return }
   let score = none
   for k in range(n) {
@@ -173,8 +193,10 @@
   set page("a4", margin: 1.6cm)
   set text(size: 10pt)
   let free = game.at("free", default: false)
-  let white = if free { "White" } else if game.human == "white" { "You" } else { "Stockfish" }
-  let black = if free { "Black" } else if game.human == "black" { "You" } else { "Stockfish" }
+  let opp = if game.at("puzzle", default: none) != none { "Puzzle " + game.puzzle.id } else { "Stockfish" }
+  let white = if free { "White" } else if game.human == "white" { "You" } else { opp }
+  let black = if free { "Black" } else if game.human == "black" { "You" } else { opp }
+  if opts.share { attach-pgn(game, date: opts.at("daily", default: none)) }
   block({
     text(size: 18pt, weight: "bold")[#white – #black #h(0.4em) #result(game)]
     linebreak()
@@ -214,4 +236,8 @@
   _board-with-bar(game.fen, game.score, opts, last, _check(game.fen, game.status, game.turn), 12cm)
   v(8pt)
   block(width: 12.6cm, status-line(game))
+  if opts.share {
+    v(10pt)
+    share-panel(game, width: 100%)
+  }
 }

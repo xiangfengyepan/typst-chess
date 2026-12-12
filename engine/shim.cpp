@@ -31,6 +31,9 @@
 
 namespace PSQT { void init(); }
 
+// Seed for the Skill Level move choice (declared in the patched misc.h). 0 = default.
+uint64_t TypstSkillSeed = 0;
+
 extern "C" {
 __attribute__((import_module("typst_env"), import_name("wasm_minimal_protocol_send_result_to_host")))
 void wasm_minimal_protocol_send_result_to_host(const uint8_t* ptr, size_t len);
@@ -321,6 +324,17 @@ bool parse_int(std::string s, int& out) {
   return true;
 }
 
+// A Typst integer (repr), possibly with U+2212 MINUS SIGN.
+bool parse_i64(std::string s, long long& out) {
+  if (s.compare(0, 3, "\xE2\x88\x92") == 0) s = "-" + s.substr(3);
+  if (s.empty()) return false;
+  char* end = nullptr;
+  long long v = std::strtoll(s.c_str(), &end, 10);
+  if (*end != '\0') return false;
+  out = v;
+  return true;
+}
+
 } // namespace
 
 extern "C" {
@@ -342,14 +356,18 @@ __attribute__((export_name("init"))) int32_t init() {
   return ok("");
 }
 
-// think(fen, moves, depth, skill): Stockfish's best move after `moves`.
-__attribute__((export_name("think"))) int32_t think(size_t a, size_t b, size_t c, size_t d) {
-  auto args = read_args({a, b, c, d});
+// think(fen, moves, depth, skill, seed): Stockfish's best move after `moves`.
+// `seed` only changes which move a reduced Skill Level picks; 0 keeps the old choice.
+__attribute__((export_name("think"))) int32_t think(size_t a, size_t b, size_t c, size_t d, size_t e) {
+  auto args = read_args({a, b, c, d, e});
   int depth = 0, skill = 0;
+  long long seed = 0;
   if (!parse_int(args[2], depth) || depth < 1 || depth > 20)
     return fail("depth must be an integer from 1 to 20, got " + args[2]);
   if (!parse_int(args[3], skill) || skill < -1 || skill > 20)
     return fail("skill must be -1 (none) or 0..20, got " + args[3]);
+  if (!parse_i64(args[4], seed)) return fail("seed must be an integer, got " + args[4]);
+  TypstSkillSeed = uint64_t(seed);
 
   Game g(args[0], args[1]);
   if (!g.fen_error.empty()) return fail("invalid fen: " + g.fen_error);

@@ -1,0 +1,7 @@
+puzzles.bin is a selection of puzzles from the Lichess puzzle database
+(https://database.lichess.org/#puzzles), converted to a compact binary format by
+build.py. The Lichess puzzle database is released under the Creative Commons
+CC0 1.0 Universal public domain dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Each puzzle keeps its Lichess id; https://lichess.org/training/<id> opens it.

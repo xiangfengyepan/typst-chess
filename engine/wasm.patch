@@ -21,10 +21,10 @@ index 95862ebb..ebbe024a 100644
    return os;
  }
 diff --git a/src/misc.h b/src/misc.h
-index b11c5aa8..bc9d8646 100644
+index b11c5aa8..4e43e672 100644
 --- a/src/misc.h
 +++ b/src/misc.h
-@@ -44,6 +44,9 @@ typedef std::chrono::milliseconds::rep TimePoint; // A value in milliseconds
+@@ -44,10 +44,17 @@ typedef std::chrono::milliseconds::rep TimePoint; // A value in milliseconds
  static_assert(sizeof(TimePoint) == sizeof(int64_t), "TimePoint should be 64 bits");
  
  inline TimePoint now() {
@@ -34,17 +34,27 @@ index b11c5aa8..bc9d8646 100644
    return std::chrono::duration_cast<std::chrono::milliseconds>
          (std::chrono::steady_clock::now().time_since_epoch()).count();
  }
+ 
++#ifdef __wasi__
++extern uint64_t TypstSkillSeed; // Typst plugin: seed for Skill Level move choice (shim.cpp)
++#endif
++
+ template<class Entry, int Size>
+ struct HashTable {
+   Entry* operator[](Key key) { return &table[(uint32_t)key & (Size - 1)]; }
 diff --git a/src/search.cpp b/src/search.cpp
-index 0eea4127..12f74fa3 100644
+index 0eea4127..eb4fe61a 100644
 --- a/src/search.cpp
 +++ b/src/search.cpp
-@@ -1682,7 +1682,12 @@ moves_loop: // When in check, search starts from here
+@@ -1682,7 +1682,14 @@ moves_loop: // When in check, search starts from here
    Move Skill::pick_best(size_t multiPV) {
  
      const RootMoves& rootMoves = Threads.main()->rootMoves;
 +#ifdef __wasi__
-+    // Typst plugin: deterministic per position, independent of call order
-+    PRNG rng(Threads.main()->rootPos.key() ^ 0x9E3779B97F4A7C15ULL);
++    // Typst plugin: deterministic per position and seed, independent of call order.
++    // Seed 0 gives the same moves as before seeds existed.
++    PRNG rng(Threads.main()->rootPos.key() ^ 0x9E3779B97F4A7C15ULL
++             ^ (TypstSkillSeed * 0xD1B54A32D192ED03ULL));
 +#else
      static PRNG rng(now()); // PRNG sequence should be non-deterministic
 +#endif
